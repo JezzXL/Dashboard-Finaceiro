@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import type { Expense, Subscription, Category, BackupData } from '../types/finance';
 import { generateInstallments } from '../utils/expense-helpers';
-import { parseISO, toISODate } from '../utils/date-helpers';
+import { getDateInMonth, parseISO, toISODate } from '../utils/date-helpers';
 import { DEFAULT_CATEGORIES } from '../utils/default-categories';
 import { FinanceContext } from './FinanceContext';
 import type { FinanceContextData } from './FinanceContext';
@@ -120,7 +120,7 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
         const monthsToGenerate = [];
 
         for (let i = -12; i <= 3; i++) {
-          const targetDate = new Date(today.getFullYear(), today.getMonth() + i, subscription.dayOfMonth);
+          const targetDate = getDateInMonth(today.getFullYear(), today.getMonth() + i, subscription.dayOfMonth);
           
           if (targetDate >= subStartDate) {
             monthsToGenerate.push(targetDate);

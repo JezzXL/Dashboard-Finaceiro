@@ -1,6 +1,29 @@
+/** Quantos dias tem o mês (monthIndex: 0 = janeiro). Aceita índices fora de 0-11. */
+export const daysInMonth = (year: number, monthIndex: number): number =>
+  new Date(year, monthIndex + 1, 0).getDate();
+
+/**
+ * Data no dia pedido do mês pedido, limitada ao último dia do mês.
+ * Ex.: dia 31 em fevereiro vira 28 (ou 29), em vez de estourar para março.
+ * Aceita monthIndex fora de 0-11 (ex.: 13 = fevereiro do ano seguinte).
+ */
+export const getDateInMonth = (year: number, monthIndex: number, day: number): Date => {
+  const first = new Date(year, monthIndex, 1);
+  const lastDay = daysInMonth(first.getFullYear(), first.getMonth());
+  return new Date(first.getFullYear(), first.getMonth(), Math.min(day, lastDay));
+};
+
+/**
+ * Soma (ou subtrai) meses mantendo o dia, e limita ao último dia do mês de destino:
+ * 31/01 + 1 mês = 28/02 (e não 03/03). O dia original sempre vem da data de partida,
+ * então 31/01 + 2 meses = 31/03.
+ */
 export const addMonths = (date: Date, months: number): Date => {
+  if (isNaN(date.getTime())) return new Date(NaN);
+
+  const target = getDateInMonth(date.getFullYear(), date.getMonth() + months, date.getDate());
   const result = new Date(date);
-  result.setMonth(result.getMonth() + months);
+  result.setFullYear(target.getFullYear(), target.getMonth(), target.getDate());
   return result;
 };
 
