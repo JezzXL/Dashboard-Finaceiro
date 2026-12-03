@@ -12,7 +12,7 @@ export function AddSubscriptionForm({ onClose }: { onClose: () => void }) {
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
-  const [member, setMember] = useState<Member>('Pai');
+  const [member, setMember] = useState<Member>(FAMILY_MEMBERS[0].name);
   const [startDate, setStartDate] = useState(getTodayISO());
   const [dayOfMonth, setDayOfMonth] = useState(new Date().getDate().toString());
 

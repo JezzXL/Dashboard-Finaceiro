@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 
-export type Member = 'Pai' | 'Mãe' | 'Filho' | 'Filha' | 'Outro';
+export type Member = 'Davyd' | 'Adriana' | 'Denis';
 
 export interface Expense {
   id: string;

@@ -2,10 +2,9 @@
 
 @theme {
   /* Cores customizadas para os membros da família */
-  --color-pai: #3b82f6;
-  --color-mae: #ec4899;
-  --color-filho: #10b981;
-  --color-filha: #f59e0b;
+  --color-davyd: #3b82f6;
+  --color-adriana: #ec4899;
+  --color-denis: #10b981;
   
   /* Cores de UI estilo SaaS */
   --color-brand-bg: #f8fafc;
@@ -13,4 +12,4 @@
   --color-brand-border: #e2e8f0;
 }
 
-/* Agora você pode usar classes como bg-pai ou text-mae em qualquer lugar */
+/* Agora você pode usar classes como bg-davyd ou text-adriana em qualquer lugar */
