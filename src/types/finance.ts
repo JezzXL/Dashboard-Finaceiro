@@ -36,6 +36,12 @@ export interface Category {
   createdAt: string;
 }
 
+/** Resultado de tentar excluir uma categoria. */
+export type DeleteCategoryResult =
+  | { ok: true }
+  | { ok: false; reason: 'not_found' | 'last_category' }
+  | { ok: false; reason: 'in_use'; expenseCount: number; subscriptionCount: number };
+
 /** Tudo o que o app guarda e que entra no backup. */
 export interface BackupData {
   expenses: Expense[];

@@ -25,7 +25,8 @@ Todos os dados ficam salvos **no seu próprio navegador** (`localStorage`). Não
   - filtro por membro ou por categoria;
   - visão geral e visão detalhada;
   - edição e exclusão de gastos (em parcelados, você escolhe excluir só uma parcela ou todo o grupo).
-- **Categorias personalizadas:** 10 categorias padrão e possibilidade de criar novas com emoji e cor.
+- **Categorias personalizadas:** 10 categorias padrão e possibilidade de criar novas, com emoji e cor, ao lançar um gasto.
+- **Gerenciador de categorias:** o botão de etiquetas no cabeçalho lista cada categoria com quantos gastos e assinaturas a usam e permite excluir as que não estão em uso. Sempre sobra pelo menos uma categoria.
 
 ---
 
@@ -87,7 +88,7 @@ src/
 │   │   └── CategorySelector.tsx   # Escolha/criação de categoria
 │   └── settings/
 │       ├── BackupManager.tsx      # Baixar e restaurar backup
-│       └── CategoryManager.tsx    # Lista e exclusão de categorias
+│       └── CategoryManager.tsx    # Uso de cada categoria e exclusão
 ├── context/
 │   ├── FinanceContext.tsx         # Definição do contexto e seus tipos
 │   └── FinanceProvider.tsx        # Estado global + persistência no localStorage
@@ -97,6 +98,7 @@ src/
 │   └── finance.ts                 # Expense, Subscription, Category, Member...
 ├── utils/
 │   ├── backup-helpers.ts          # Formato do backup, validação e download
+│   ├── category-helpers.ts        # Uso de cada categoria (gastos e assinaturas)
 │   ├── constants.ts               # Membros da família (nome, cor, ícone)
 │   ├── currency-helpers.ts        # Formatação em Real (BRL)
 │   ├── date-helpers.ts            # Datas no horário local, soma de meses sem estourar o fim do mês e formatação pt-BR
@@ -116,7 +118,7 @@ src/
 Todo o estado vive no `FinanceProvider` e é acessado em qualquer componente pelo hook `useFinance()`. Ele expõe:
 
 - **Dados:** `expenses`, `subscriptions`, `categories` e `selectedMonth`.
-- **Ações:** `addExpense`, `importExpenses`, `saveCategoryRules`, `replaceAllData`, `updateExpense`, `deleteExpense`, `addSubscription`, `toggleSubscription`, `deleteSubscription`, `addCategory`, `deleteCategory` e `setSelectedMonth`.
+- **Ações:** `addExpense`, `importExpenses`, `saveCategoryRules`, `replaceAllData`, `updateExpense`, `deleteExpense`, `addSubscription`, `toggleSubscription`, `deleteSubscription`, `addCategory`, `deleteCategory` (recusa categorias em uso) e `setSelectedMonth`.
 
 ### Persistência
 Os dados são salvos automaticamente no `localStorage` com estas chaves:
@@ -188,7 +190,6 @@ Para cada assinatura ativa, o provider gera os gastos mensais correspondentes nu
 - **Sem sincronização entre dispositivos.**
 - **Importação só da fatura de cartão do Nubank (CSV).** O extrato da conta tem outras colunas e ainda não é lido. Créditos e estornos (valores negativos que não são pagamento) são ignorados, porque o app ainda não lança valores negativos.
 - **Categorias por palavra-chave:** estabelecimentos sem regra (Mercado Livre, Amazon etc.) vão para "Outros" até você corrigir uma vez.
-- **Gerenciador de categorias:** o componente `CategoryManager` existe, mas ainda não está ligado a nenhuma tela do `App`.
 - **Menu lateral:** os botões "Transações" e "Assinaturas" ainda são apenas visuais; a página é uma só.
 - **Valores em `number`:** os cálculos usam ponto flutuante, o que pode gerar diferenças de centavos em somas grandes.
 
@@ -202,7 +203,8 @@ Para cada assinatura ativa, o provider gera os gastos mensais correspondentes nu
 - [ ] Testes automatizados para `currency-helpers`, `date-helpers` e `expense-helpers`
 - [ ] Metas e limites de gasto por categoria ou membro
 - [ ] Comparativo entre meses
-- [ ] Tela de configurações com o gerenciador de categorias
+- [x] Gerenciador de categorias (ver uso e excluir)
+- [ ] Renomear categorias (gastos, assinaturas e regras guardam o nome da categoria)
 - [ ] Receitas e saldo do mês
 - [ ] Modo escuro
 

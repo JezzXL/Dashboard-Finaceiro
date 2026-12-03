@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import type { ReactNode } from 'react';
-import type { Expense, Subscription, Category, BackupData } from '../types/finance';
+import type { Expense, Subscription, Category, BackupData, DeleteCategoryResult } from '../types/finance';
 import { generateInstallments } from '../utils/expense-helpers';
 import { getDateInMonth, parseISO, toISODate } from '../utils/date-helpers';
 import { DEFAULT_CATEGORIES } from '../utils/default-categories';
+import { getCategoryUsage } from '../utils/category-helpers';
 import { FinanceContext } from './FinanceContext';
 import type { FinanceContextData } from './FinanceContext';
 
@@ -250,19 +251,31 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
-  const deleteCategory = useCallback((id: string) => {
-    try {
-      setCategories(prev => {
-        const categoryToDelete = prev.find(cat => cat.id === id);
-        if (!categoryToDelete) return prev;
+  const deleteCategory = useCallback((id: string): DeleteCategoryResult => {
+    const category = categories.find(cat => cat.id === id);
+    if (!category) return { ok: false, reason: 'not_found' };
 
-        // Check if category is in use - need to access current expenses
-        return prev.filter(cat => cat.id !== id);
-      });
-    } catch (err) {
-      console.error("Erro ao deletar categoria:", err);
+    if (categories.length <= 1) return { ok: false, reason: 'last_category' };
+
+    const usage = getCategoryUsage(category.name, expenses, subscriptions);
+    if (usage.expenses > 0 || usage.subscriptions > 0) {
+      return {
+        ok: false,
+        reason: 'in_use',
+        expenseCount: usage.expenses,
+        subscriptionCount: usage.subscriptions,
+      };
     }
-  }, []);
+
+    setCategories(prev => prev.filter(cat => cat.id !== id));
+
+    // As correções aprendidas na importação que apontavam para ela perdem o sentido.
+    setCategoryRules(prev =>
+      Object.fromEntries(Object.entries(prev).filter(([, categoryName]) => categoryName !== category.name)),
+    );
+
+    return { ok: true };
+  }, [categories, expenses, subscriptions]);
 
   // Memoized context value with all dependencies
   const contextValue: FinanceContextData = useMemo(

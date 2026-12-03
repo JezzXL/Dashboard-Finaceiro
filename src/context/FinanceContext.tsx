@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { Expense, Subscription, Category, BackupData } from '../types/finance';
+import type { Expense, Subscription, Category, BackupData, DeleteCategoryResult } from '../types/finance';
 
 export interface FinanceContextData {
   expenses: Expense[];
@@ -19,7 +19,8 @@ export interface FinanceContextData {
   deleteSubscription: (id: string) => void;
   toggleSubscription: (id: string) => void;
   addCategory: (category: Category) => void;
-  deleteCategory: (id: string) => void;
+  /** Recusa categorias em uso (gastos ou assinaturas) e a última categoria que restar. */
+  deleteCategory: (id: string) => DeleteCategoryResult;
   selectedMonth: Date;
   setSelectedMonth: (date: Date) => void;
 }
