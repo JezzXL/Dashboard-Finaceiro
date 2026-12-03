@@ -56,6 +56,21 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
     }
   });
 
+  const [categoryRules, setCategoryRules] = useState<Record<string, string>>(() => {
+    if (typeof window === 'undefined') return {};
+
+    try {
+      const storageData = localStorage.getItem('@FamilyFinance:categoryRules');
+      if (!storageData) return {};
+
+      const parsed = JSON.parse(storageData);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch (err) {
+      console.error("Erro ao carregar regras de categoria:", err);
+      return {};
+    }
+  });
+
   const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
 
   // Persist expenses
@@ -84,6 +99,15 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
       console.error("Erro ao salvar categorias:", err);
     }
   }, [categories]);
+
+  // Persist category rules
+  useEffect(() => {
+    try {
+      localStorage.setItem('@FamilyFinance:categoryRules', JSON.stringify(categoryRules));
+    } catch (err) {
+      console.error("Erro ao salvar regras de categoria:", err);
+    }
+  }, [categoryRules]);
 
   // Generate subscription expenses
   useEffect(() => {
@@ -142,6 +166,16 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
     } catch (err) {
       console.error("Erro ao adicionar despesa:", err);
     }
+  }, []);
+
+  const importExpenses = useCallback((expensesToImport: Expense[]) => {
+    if (expensesToImport.length === 0) return;
+    setExpenses((prev) => [...prev, ...expensesToImport]);
+  }, []);
+
+  const saveCategoryRules = useCallback((rules: Record<string, string>) => {
+    if (Object.keys(rules).length === 0) return;
+    setCategoryRules((prev) => ({ ...prev, ...rules }));
   }, []);
 
   const updateExpense = useCallback((id: string, updatedExpense: Expense) => {
@@ -229,7 +263,10 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
       expenses,
       subscriptions,
       categories,
+      categoryRules,
       addExpense,
+      importExpenses,
+      saveCategoryRules,
       updateExpense,
       deleteExpense,
       addSubscription,
@@ -244,8 +281,11 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
       expenses,
       subscriptions,
       categories,
+      categoryRules,
       selectedMonth,
       addExpense,
+      importExpenses,
+      saveCategoryRules,
       updateExpense,
       deleteExpense,
       addSubscription,

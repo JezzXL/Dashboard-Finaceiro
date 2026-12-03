@@ -5,7 +5,12 @@ export interface FinanceContextData {
   expenses: Expense[];
   subscriptions: Subscription[];
   categories: Category[];
+  /** Regras aprendidas na importação: nome normalizado do estabelecimento -> nome da categoria. */
+  categoryRules: Record<string, string>;
   addExpense: (expense: Expense) => void;
+  /** Adiciona gastos já prontos, sem gerar parcelas (usado pela importação de fatura). */
+  importExpenses: (expenses: Expense[]) => void;
+  saveCategoryRules: (rules: Record<string, string>) => void;
   updateExpense: (id: string, updatedExpense: Expense) => void;
   deleteExpense: (id: string, deleteAllFromGroup?: boolean) => void;
   addSubscription: (subscription: Subscription) => void;
