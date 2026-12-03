@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import type { Expense, Subscription, Category } from '../types/finance';
 import { generateInstallments } from '../utils/expense-helpers';
+import { parseISO, toISODate } from '../utils/date-helpers';
 import { DEFAULT_CATEGORIES } from '../utils/default-categories';
 import { FinanceContext } from './FinanceContext';
 import type { FinanceContextData } from './FinanceContext';
@@ -17,7 +18,7 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
       const parsed = JSON.parse(storageData);
       
       return Array.isArray(parsed) 
-        ? parsed.filter(e => e && e.date && !isNaN(new Date(e.date).getTime())) 
+        ? parsed.filter(e => e && e.date && !isNaN(parseISO(e.date).getTime())) 
         : [];
     } catch (err) {
       console.error("Erro ao carregar LocalStorage:", err);
@@ -91,7 +92,7 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
       const activeSubscriptions = subscriptions.filter(sub => sub.isActive);
 
       activeSubscriptions.forEach(subscription => {
-        const subStartDate = new Date(subscription.startDate);
+        const subStartDate = parseISO(subscription.startDate);
         const monthsToGenerate = [];
 
         for (let i = -12; i <= 3; i++) {
@@ -103,7 +104,7 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
         }
 
         monthsToGenerate.forEach(date => {
-          const dateStr = date.toISOString().split('T')[0];
+          const dateStr = toISODate(date);
           
           const alreadyExists = expenses.some(
             exp => exp.subscriptionId === subscription.id && exp.date === dateStr

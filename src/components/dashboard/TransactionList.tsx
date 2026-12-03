@@ -33,7 +33,7 @@ export function TransactionList() {
       const expenseDate = parseISO(e.date);
       return !isNaN(expenseDate.getTime()) && isSameMonth(expenseDate, selectedMonth);
     })
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    .sort((a, b) => parseISO(b.date).getTime() - parseISO(a.date).getTime());
 
   // Aplicar filtros
   const filteredExpenses = monthlyExpenses.filter(expense => {

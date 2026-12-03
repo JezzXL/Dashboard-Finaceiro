@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useFinance } from '../../hooks/useFinance';
 import { FAMILY_MEMBERS } from '../../utils/constants';
+import { getTodayISO } from '../../utils/date-helpers';
 import { X, Calendar, DollarSign, Tag, Users, Repeat, CheckCircle2 } from 'lucide-react';
 import type { Member, Subscription } from '../../types/finance';
 
@@ -12,7 +13,7 @@ export function AddSubscriptionForm({ onClose }: { onClose: () => void }) {
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
   const [member, setMember] = useState<Member>('Pai');
-  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [startDate, setStartDate] = useState(getTodayISO());
   const [dayOfMonth, setDayOfMonth] = useState(new Date().getDate().toString());
 
   const handleSubmit = (e: React.FormEvent) => {

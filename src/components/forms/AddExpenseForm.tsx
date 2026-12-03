@@ -3,6 +3,7 @@ import { useFinance } from '../../hooks/useFinance';
 import { FAMILY_MEMBERS } from '../../utils/constants';
 import { X, Calendar, DollarSign, Tag, Users, Hash, CheckCircle2 } from 'lucide-react';
 import { CategorySelector } from './CategorySelector';
+import { getTodayISO } from '../../utils/date-helpers';
 import type { Member, Expense } from '../../types/finance';
 
 export function AddExpenseForm({ onClose }: { onClose: () => void }) {
@@ -13,7 +14,7 @@ export function AddExpenseForm({ onClose }: { onClose: () => void }) {
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
   const [member, setMember] = useState<Member>('Pai');
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(getTodayISO());
   const [isInstallment, setIsInstallment] = useState(false);
   const [totalInstallments, setTotalInstallments] = useState('2');
 
