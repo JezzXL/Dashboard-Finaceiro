@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { Expense, Subscription, Category } from '../types/finance';
+import type { Expense, Subscription, Category, BackupData } from '../types/finance';
 
 export interface FinanceContextData {
   expenses: Expense[];
@@ -11,6 +11,8 @@ export interface FinanceContextData {
   /** Adiciona gastos já prontos, sem gerar parcelas (usado pela importação de fatura). */
   importExpenses: (expenses: Expense[]) => void;
   saveCategoryRules: (rules: Record<string, string>) => void;
+  /** Substitui TODOS os dados atuais pelos de um backup já validado. */
+  replaceAllData: (data: BackupData) => void;
   updateExpense: (id: string, updatedExpense: Expense) => void;
   deleteExpense: (id: string, deleteAllFromGroup?: boolean) => void;
   addSubscription: (subscription: Subscription) => void;

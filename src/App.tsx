@@ -7,7 +7,8 @@ import {
   ChevronRight,
   Wallet,
   Repeat,
-  Upload
+  Upload,
+  ShieldCheck
 } from 'lucide-react';
 import { useFinance } from './hooks/useFinance';
 import { Summary } from './components/dashboard/Summary';
@@ -15,6 +16,7 @@ import { Charts } from './components/dashboard/Charts';
 import { AddExpenseForm } from './components/forms/AddExpenseForm';
 import { AddSubscriptionForm } from './components/forms/AddSubscriptionForm';
 import { ImportStatementForm } from './components/forms/ImportStatementForm';
+import { BackupManager } from './components/settings/BackupManager';
 import { TransactionList } from './components/dashboard/TransactionList';
 import { SubscriptionList } from './components/dashboard/SubscriptionList';
 import { addMonths, subMonths, formatMonth } from './utils/date-helpers';
@@ -24,6 +26,7 @@ export default function App() {
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
 
   const handlePrevMonth = () => setSelectedMonth(subMonths(selectedMonth, 1));
   const handleNextMonth = () => setSelectedMonth(addMonths(selectedMonth, 1));
@@ -103,6 +106,16 @@ export default function App() {
             <div className="w-[1px] h-8 bg-slate-100 mx-1" />
 
             <button 
+              onClick={() => setIsBackupModalOpen(true)}
+              className="flex items-center gap-2 bg-white text-slate-600 border border-slate-200 px-3 py-2.5 rounded-xl font-bold hover:bg-slate-50 hover:scale-[1.02] active:scale-[0.98] transition-all"
+              title="Backup dos dados"
+              aria-label="Backup dos dados"
+            >
+              <ShieldCheck size={18} />
+              <span className="hidden sm:inline text-sm">Backup</span>
+            </button>
+
+            <button 
               onClick={() => setIsImportModalOpen(true)}
               className="flex items-center gap-2 bg-slate-800 text-white px-4 py-2.5 rounded-xl font-bold shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all"
             >
@@ -158,6 +171,15 @@ export default function App() {
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-300">
           <div className="bg-white w-full max-w-xl rounded-[32px] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
             <AddSubscriptionForm onClose={() => setIsSubscriptionModalOpen(false)} />
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE BACKUP */}
+      {isBackupModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-300">
+          <div className="bg-white w-full max-w-xl rounded-[32px] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
+            <BackupManager onClose={() => setIsBackupModalOpen(false)} />
           </div>
         </div>
       )}

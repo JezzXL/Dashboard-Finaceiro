@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import type { ReactNode } from 'react';
-import type { Expense, Subscription, Category } from '../types/finance';
+import type { Expense, Subscription, Category, BackupData } from '../types/finance';
 import { generateInstallments } from '../utils/expense-helpers';
 import { parseISO, toISODate } from '../utils/date-helpers';
 import { DEFAULT_CATEGORIES } from '../utils/default-categories';
@@ -178,6 +178,13 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
     setCategoryRules((prev) => ({ ...prev, ...rules }));
   }, []);
 
+  const replaceAllData = useCallback((data: BackupData) => {
+    setExpenses(data.expenses);
+    setSubscriptions(data.subscriptions);
+    setCategories(data.categories);
+    setCategoryRules(data.categoryRules);
+  }, []);
+
   const updateExpense = useCallback((id: string, updatedExpense: Expense) => {
     try {
       setExpenses((prev) =>
@@ -267,6 +274,7 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
       addExpense,
       importExpenses,
       saveCategoryRules,
+      replaceAllData,
       updateExpense,
       deleteExpense,
       addSubscription,
@@ -286,6 +294,7 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
       addExpense,
       importExpenses,
       saveCategoryRules,
+      replaceAllData,
       updateExpense,
       deleteExpense,
       addSubscription,

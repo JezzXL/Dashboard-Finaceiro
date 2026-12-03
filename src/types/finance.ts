@@ -36,6 +36,15 @@ export interface Category {
   createdAt: string;
 }
 
+/** Tudo o que o app guarda e que entra no backup. */
+export interface BackupData {
+  expenses: Expense[];
+  subscriptions: Subscription[];
+  categories: Category[];
+  /** Categorias aprendidas na importação de fatura: estabelecimento -> categoria. */
+  categoryRules: Record<string, string>;
+}
+
 export interface FamilyMemberConfig {
   name: Member;
   color: string;
