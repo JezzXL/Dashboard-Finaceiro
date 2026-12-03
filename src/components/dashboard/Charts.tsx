@@ -87,11 +87,7 @@ export function Charts() {
                   border: 'none', 
                   boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)' 
                 }}
-                formatter={(value: number | string | undefined) => {
-                  if (value === undefined) return ['R$ 0,00', 'Total Gasto'];
-                  const numValue = typeof value === 'number' ? value : parseFloat(value);
-                  return [formatCurrency(numValue), 'Total Gasto'];
-                }}
+                formatter={(value) => [formatCurrency(Number(value ?? 0)), 'Total Gasto']}
               />
               <Bar dataKey="total" radius={[8, 8, 0, 0]} barSize={45}>
                 {barData.map((entry, index) => (
@@ -132,11 +128,7 @@ export function Charts() {
                   border: 'none', 
                   boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)' 
                 }}
-                formatter={(value: number | string | undefined) => {
-                  if (value === undefined) return ['R$ 0,00', 'Valor'];
-                  const numValue = typeof value === 'number' ? value : parseFloat(value);
-                  return [formatCurrency(numValue), 'Valor'];
-                }}
+                formatter={(value) => [formatCurrency(Number(value ?? 0)), 'Valor']}
               />
               <Legend 
                 verticalAlign="bottom" 
