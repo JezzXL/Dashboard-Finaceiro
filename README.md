@@ -104,7 +104,8 @@ src/
 │   ├── date-helpers.ts            # Datas no horário local, soma de meses sem estourar o fim do mês e formatação pt-BR
 │   ├── default-categories.ts      # Categorias iniciais
 │   ├── expense-helpers.ts         # Geração das parcelas
-│   └── statement-import.ts        # Leitura do CSV, valores, parcelas, categorias e duplicados
+│   ├── statement-import.ts        # Leitura do CSV, valores, parcelas, categorias e duplicados
+│   └── subscription-helpers.ts    # Gastos que faltam para cada assinatura e limpeza de cópias
 ├── App.tsx                        # Layout principal, sidebar e modais
 ├── main.tsx                       # Ponto de entrada
 └── index.css                      # Tailwind e tema de cores
@@ -180,7 +181,9 @@ interface Category {
 O arquivo `familycash-backup-AAAA-MM-DD.json` tem `app`, `version`, `exportedAt` e `data` (gastos, assinaturas, categorias e regras de categoria). Ao restaurar, `utils/backup-helpers.ts` valida cada registro (datas reais, valores positivos, membros conhecidos, identificadores únicos, dias do mês de 1 a 31) e recusa o arquivo inteiro se houver qualquer problema. O campo `version` permite migrar backups antigos quando o formato dos dados mudar.
 
 ### Assinaturas
-Para cada assinatura ativa, o provider gera os gastos mensais correspondentes numa janela de **12 meses para trás até 3 meses à frente**, respeitando a data de início. Em meses mais curtos, a cobrança cai no último dia (dia 31 vira 28/29 em fevereiro e 30 em abril, por exemplo). Gastos já existentes não são duplicados.
+Para cada assinatura ativa, o app mantém os gastos mensais correspondentes numa janela de **12 meses para trás até 3 meses à frente**, respeitando a data de início. Em meses mais curtos, a cobrança cai no último dia (dia 31 vira 28/29 em fevereiro e 30 em abril, por exemplo).
+
+Os gastos que faltam são completados em **três momentos, sem usar `useEffect`**: ao abrir o app (na inicialização do estado), ao adicionar ou reativar uma assinatura e ao restaurar um backup. Como a checagem de "já existe" sempre roda sobre a lista atual, o modo estrito do React (que repete efeitos em desenvolvimento) não consegue duplicar gastos. Cópias **idênticas** deixadas por versões antigas são removidas; cópias que você editou e gastos lançados à mão nunca são tocados.
 
 ---
 
@@ -190,6 +193,7 @@ Para cada assinatura ativa, o provider gera os gastos mensais correspondentes nu
 - **Sem sincronização entre dispositivos.**
 - **Importação só da fatura de cartão do Nubank (CSV).** O extrato da conta tem outras colunas e ainda não é lido. Créditos e estornos (valores negativos que não são pagamento) são ignorados, porque o app ainda não lança valores negativos.
 - **Categorias por palavra-chave:** estabelecimentos sem regra (Mercado Livre, Amazon etc.) vão para "Outros" até você corrigir uma vez.
+- **Gastos de assinatura apagados voltam:** como os gastos são gerados a partir da assinatura, um gasto apagado reaparece quando o app é aberto de novo. Para parar de gerar, pause ou exclua a assinatura.
 - **Menu lateral:** os botões "Transações" e "Assinaturas" ainda são apenas visuais; a página é uma só.
 - **Valores em `number`:** os cálculos usam ponto flutuante, o que pode gerar diferenças de centavos em somas grandes.
 

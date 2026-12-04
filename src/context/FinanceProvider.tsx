@@ -2,31 +2,33 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import type { Expense, Subscription, Category, BackupData, DeleteCategoryResult } from '../types/finance';
 import { generateInstallments } from '../utils/expense-helpers';
-import { getDateInMonth, parseISO, toISODate } from '../utils/date-helpers';
+import { parseISO } from '../utils/date-helpers';
 import { DEFAULT_CATEGORIES } from '../utils/default-categories';
 import { getCategoryUsage } from '../utils/category-helpers';
+import { reconcileSubscriptionExpenses } from '../utils/subscription-helpers';
 import { FinanceContext } from './FinanceContext';
 import type { FinanceContextData } from './FinanceContext';
 
-export const FinanceProvider = ({ children }: { children: ReactNode }) => {
-  const [expenses, setExpenses] = useState<Expense[]>(() => {
-    if (typeof window === 'undefined') return [];
+/** Lê os gastos salvos no navegador (descartando registros com data inválida). */
+const loadStoredExpenses = (): Expense[] => {
+  if (typeof window === 'undefined') return [];
+  
+  try {
+    const storageData = localStorage.getItem('@FamilyFinance:expenses');
+    if (!storageData) return [];
     
-    try {
-      const storageData = localStorage.getItem('@FamilyFinance:expenses');
-      if (!storageData) return [];
-      
-      const parsed = JSON.parse(storageData);
-      
-      return Array.isArray(parsed) 
-        ? parsed.filter(e => e && e.date && !isNaN(parseISO(e.date).getTime())) 
-        : [];
-    } catch (err) {
-      console.error("Erro ao carregar LocalStorage:", err);
-      return [];
-    }
-  });
+    const parsed = JSON.parse(storageData);
+    
+    return Array.isArray(parsed) 
+      ? parsed.filter(e => e && e.date && !isNaN(parseISO(e.date).getTime())) 
+      : [];
+  } catch (err) {
+    console.error("Erro ao carregar LocalStorage:", err);
+    return [];
+  }
+};
 
+export const FinanceProvider = ({ children }: { children: ReactNode }) => {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>(() => {
     if (typeof window === 'undefined') return [];
     
@@ -41,6 +43,13 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
       return [];
     }
   });
+
+  // As assinaturas são carregadas ANTES dos gastos: ao abrir o app, os gastos já saem em dia com elas.
+  // A reconciliação roda aqui, na inicialização, e não em um efeito: assim não há lista desatualizada
+  // e o StrictMode (que repete efeitos em desenvolvimento) não consegue duplicar nada.
+  const [expenses, setExpenses] = useState<Expense[]>(() =>
+    reconcileSubscriptionExpenses(loadStoredExpenses(), subscriptions),
+  );
 
   const [categories, setCategories] = useState<Category[]>(() => {
     if (typeof window === 'undefined') return DEFAULT_CATEGORIES;
@@ -110,55 +119,6 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [categoryRules]);
 
-  // Generate subscription expenses
-  useEffect(() => {
-    const generateSubscriptionExpenses = () => {
-      const today = new Date();
-      const activeSubscriptions = subscriptions.filter(sub => sub.isActive);
-
-      activeSubscriptions.forEach(subscription => {
-        const subStartDate = parseISO(subscription.startDate);
-        const monthsToGenerate = [];
-
-        for (let i = -12; i <= 3; i++) {
-          const targetDate = getDateInMonth(today.getFullYear(), today.getMonth() + i, subscription.dayOfMonth);
-          
-          if (targetDate >= subStartDate) {
-            monthsToGenerate.push(targetDate);
-          }
-        }
-
-        monthsToGenerate.forEach(date => {
-          const dateStr = toISODate(date);
-          
-          const alreadyExists = expenses.some(
-            exp => exp.subscriptionId === subscription.id && exp.date === dateStr
-          );
-
-          if (!alreadyExists) {
-            const newExpense: Expense = {
-              id: crypto.randomUUID(),
-              description: `${subscription.description} (Assinatura)`,
-              amount: subscription.amount,
-              category: subscription.category,
-              member: subscription.member,
-              date: dateStr,
-              isInstallment: false,
-              isSubscription: true,
-              subscriptionId: subscription.id,
-            };
-
-            setExpenses(prev => [...prev, newExpense]);
-          }
-        });
-      });
-    };
-
-    if (subscriptions.length > 0) {
-      generateSubscriptionExpenses();
-    }
-  }, [subscriptions]);
-
   // Memoized functions with useCallback
   const addExpense = useCallback((expense: Expense) => {
     try {
@@ -180,7 +140,7 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const replaceAllData = useCallback((data: BackupData) => {
-    setExpenses(data.expenses);
+    setExpenses(reconcileSubscriptionExpenses(data.expenses, data.subscriptions));
     setSubscriptions(data.subscriptions);
     setCategories(data.categories);
     setCategoryRules(data.categoryRules);
@@ -217,6 +177,7 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
   const addSubscription = useCallback((subscription: Subscription) => {
     try {
       setSubscriptions(prev => [...prev, subscription]);
+      setExpenses(prev => reconcileSubscriptionExpenses(prev, [subscription]));
     } catch (err) {
       console.error("Erro ao adicionar assinatura:", err);
     }
@@ -233,15 +194,23 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
 
   const toggleSubscription = useCallback((id: string) => {
     try {
+      const target = subscriptions.find(sub => sub.id === id);
+      if (!target) return;
+
       setSubscriptions(prev =>
         prev.map(sub =>
           sub.id === id ? { ...sub, isActive: !sub.isActive } : sub
         )
       );
+
+      // Ao reativar, completa os meses que ficaram sem gasto enquanto estava pausada.
+      if (!target.isActive) {
+        setExpenses(prev => reconcileSubscriptionExpenses(prev, [{ ...target, isActive: true }]));
+      }
     } catch (err) {
       console.error("Erro ao alternar assinatura:", err);
     }
-  }, []);
+  }, [subscriptions]);
 
   const addCategory = useCallback((category: Category) => {
     try {
