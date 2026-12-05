@@ -22,6 +22,16 @@ import { CategoryManager } from './components/settings/CategoryManager';
 import { TransactionList } from './components/dashboard/TransactionList';
 import { SubscriptionList } from './components/dashboard/SubscriptionList';
 import { addMonths, subMonths, formatMonth } from './utils/date-helpers';
+import { useActiveSection } from './hooks/useActiveSection';
+
+const NAV_ITEMS = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'transacoes', label: 'Transações', icon: ReceiptText },
+  { id: 'assinaturas', label: 'Assinaturas', icon: Repeat },
+] as const;
+
+type SectionId = (typeof NAV_ITEMS)[number]['id'];
+const SECTION_IDS = NAV_ITEMS.map((item) => item.id);
 
 export default function App() {
   const { selectedMonth, setSelectedMonth } = useFinance();
@@ -30,6 +40,19 @@ export default function App() {
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+
+  const [activeSection, setActiveSection] = useActiveSection<SectionId>(SECTION_IDS, 'dashboard');
+
+  const goToSection = (id: SectionId) => {
+    setActiveSection(id);
+
+    if (id === 'dashboard') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  };
 
   const handlePrevMonth = () => setSelectedMonth(subMonths(selectedMonth, 1));
   const handleNextMonth = () => setSelectedMonth(addMonths(selectedMonth, 1));
@@ -47,23 +70,42 @@ export default function App() {
             <h1 className="text-xl font-bold tracking-tight">FamilyCash</h1>
           </div>
 
-          <nav className="space-y-2">
-            <button className="w-full flex items-center gap-3 p-3 bg-slate-100 rounded-xl text-sm font-bold text-blue-600">
-              <LayoutDashboard size={20} /> Dashboard
-            </button>
-            <button className="w-full flex items-center gap-3 p-3 text-slate-400 hover:bg-slate-50 rounded-xl text-sm font-semibold transition-colors">
-              <ReceiptText size={20} /> Transações
-            </button>
-            <button className="w-full flex items-center gap-3 p-3 text-slate-400 hover:bg-slate-50 rounded-xl text-sm font-semibold transition-colors">
-              <Repeat size={20} /> Assinaturas
-            </button>
+          <nav className="space-y-2" aria-label="Seções">
+            {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+              const isActive = activeSection === id;
+
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => goToSection(id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`w-full flex items-center gap-3 p-3 rounded-xl text-sm transition-colors ${
+                    isActive
+                      ? 'bg-slate-100 font-bold text-blue-600'
+                      : 'text-slate-400 hover:bg-slate-50 font-semibold'
+                  }`}
+                >
+                  <Icon size={20} /> {label}
+                </button>
+              );
+            })}
           </nav>
         </div>
 
         <div className="mt-auto p-6 border-t border-slate-100">
-          <div className="bg-slate-50 p-4 rounded-2xl">
-            <p className="text-[10px] uppercase font-black text-slate-400 tracking-widest mb-1">Status do Plano</p>
-            <p className="text-sm font-bold text-slate-700">Premium Family</p>
+          <div className="bg-slate-50 p-4 rounded-2xl space-y-3">
+            <div>
+              <p className="text-[10px] uppercase font-black text-slate-400 tracking-widest mb-1">Seus dados</p>
+              <p className="text-sm font-semibold text-slate-600">Ficam salvos só neste navegador.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsBackupModalOpen(true)}
+              className="w-full flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-700 py-2 rounded-xl text-sm font-bold hover:bg-slate-100 transition-colors"
+            >
+              <ShieldCheck size={16} /> Fazer backup
+            </button>
           </div>
         </div>
       </aside>
@@ -153,18 +195,22 @@ export default function App() {
         </header>
 
         {/* CARDS DE RESUMO (KPIs) */}
-        <Summary />
+        <div id="dashboard" className="scroll-mt-6">
+          <Summary />
 
-        {/* SEÇÃO DE GRÁFICOS */}
-        <Charts />
+          {/* SEÇÃO DE GRÁFICOS */}
+          <Charts />
+        </div>
 
         {/* LISTA DE ASSINATURAS */}
-        <div className="mb-8">
+        <div id="assinaturas" className="mb-8 scroll-mt-6">
           <SubscriptionList />
         </div>
 
         {/* LISTA DE TRANSAÇÕES */}
-        <TransactionList />
+        <div id="transacoes" className="scroll-mt-6">
+          <TransactionList />
+        </div>
 
       </main>
 

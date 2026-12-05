@@ -26,6 +26,7 @@ Todos os dados ficam salvos **no seu próprio navegador** (`localStorage`). Não
   - visão geral e visão detalhada;
   - edição e exclusão de gastos (em parcelados, você escolhe excluir só uma parcela ou todo o grupo).
 - **Categorias personalizadas:** 10 categorias padrão e possibilidade de criar novas, com emoji e cor, ao lançar um gasto.
+- **Menu lateral:** Dashboard, Transações e Assinaturas rolam a página até a seção e o item da seção que está à vista fica destacado. Um cartão lembra que os dados ficam só neste navegador e abre o backup.
 - **Gerenciador de categorias:** o botão de etiquetas no cabeçalho lista cada categoria com quantos gastos e assinaturas a usam e permite excluir as que não estão em uso. Sempre sobra pelo menos uma categoria.
 
 ---
@@ -93,6 +94,7 @@ src/
 │   ├── FinanceContext.tsx         # Definição do contexto e seus tipos
 │   └── FinanceProvider.tsx        # Estado global + persistência no localStorage
 ├── hooks/
+│   ├── useActiveSection.ts        # Seção da página à vista (destaca o item do menu)
 │   └── useFinance.ts              # Hook para acessar o contexto
 ├── types/
 │   └── finance.ts                 # Expense, Subscription, Category, Member...
@@ -196,7 +198,7 @@ Os gastos que faltam são completados em **três momentos, sem usar `useEffect`*
 - **Importação só da fatura de cartão do Nubank (CSV).** O extrato da conta tem outras colunas e ainda não é lido. Créditos e estornos (valores negativos que não são pagamento) são ignorados, porque o app ainda não lança valores negativos.
 - **Categorias por palavra-chave:** estabelecimentos sem regra (Mercado Livre, Amazon etc.) vão para "Outros" até você corrigir uma vez.
 - **Gastos de assinatura apagados voltam:** como os gastos são gerados a partir da assinatura, um gasto apagado reaparece quando o app é aberto de novo. Para parar de gerar, pause ou exclua a assinatura.
-- **Menu lateral:** os botões "Transações" e "Assinaturas" ainda são apenas visuais; a página é uma só.
+- **Menu lateral só no desktop:** a sidebar aparece em telas largas (a partir de 1024 px); no celular os atalhos ficam no cabeçalho.
 - **Valores em `number`:** os cálculos usam ponto flutuante, o que pode gerar diferenças de centavos em somas grandes.
 
 ---
