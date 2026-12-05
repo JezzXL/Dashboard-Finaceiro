@@ -50,6 +50,7 @@ export function BackupManager({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState<Step>('main');
   const [error, setError] = useState('');
   const [exportedName, setExportedName] = useState('');
+  const [exportError, setExportError] = useState('');
   const [pending, setPending] = useState<Pending | null>(null);
   const [saveCopyFirst, setSaveCopyFirst] = useState(true);
   const [restored, setRestored] = useState<BackupSummary | null>(null);
@@ -63,8 +64,19 @@ export function BackupManager({ onClose }: { onClose: () => void }) {
     categories.length !== DEFAULT_CATEGORIES.length;
 
   const handleExport = () => {
+    const text = serializeBackup(buildBackup(currentData));
+
+    // Garantia: só entrega um arquivo que o próprio app conseguiria restaurar depois.
+    const check = parseBackup(text);
+    if (!check.ok) {
+      setExportedName('');
+      setExportError(`Não gerei o arquivo porque ele não poderia ser restaurado depois. ${check.error} Corrija ou exclua o item indicado e tente de novo.`);
+      return;
+    }
+
     const name = backupFileName();
-    downloadTextFile(name, serializeBackup(buildBackup(currentData)));
+    downloadTextFile(name, text);
+    setExportError('');
     setExportedName(name);
   };
 
@@ -230,6 +242,12 @@ export function BackupManager({ onClose }: { onClose: () => void }) {
           >
             <Download size={18} /> Baixar backup
           </button>
+          {exportError && (
+            <div className="flex gap-3 items-start bg-red-50 text-red-700 p-4 rounded-xl text-sm" role="alert">
+              <AlertTriangle size={18} className="shrink-0 mt-0.5" />
+              <p>{exportError}</p>
+            </div>
+          )}
           {exportedName && (
             <p className="text-sm text-emerald-600 font-semibold flex items-center gap-1.5" role="status">
               <CheckCircle2 size={16} /> Arquivo gerado: {exportedName}

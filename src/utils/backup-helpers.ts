@@ -204,13 +204,15 @@ function checkList<T extends { id: string }>(
 
   raw.forEach((entry, index) => {
     const result = check(entry);
+    const name = isRecord(entry) ? (entry.description ?? entry.name) : undefined;
+    const hint = typeof name === 'string' && name.trim() ? ` (${name.trim()})` : '';
 
     if ('error' in result) {
-      errors.push(`${label} #${index + 1}: ${result.error}`);
+      errors.push(`${label} #${index + 1}: ${result.error}${hint}`);
       return;
     }
     if (seen.has(result.value.id)) {
-      errors.push(`${label} #${index + 1}: identificador repetido`);
+      errors.push(`${label} #${index + 1}: identificador repetido${hint}`);
       return;
     }
 

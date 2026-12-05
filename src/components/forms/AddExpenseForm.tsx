@@ -4,6 +4,7 @@ import { FAMILY_MEMBERS } from '../../utils/constants';
 import { X, Calendar, DollarSign, Tag, Users, Hash, CheckCircle2 } from 'lucide-react';
 import { CategorySelector } from './CategorySelector';
 import { getTodayISO } from '../../utils/date-helpers';
+import { parseMoneyInput } from '../../utils/currency-helpers';
 import type { Member, Expense } from '../../types/finance';
 
 export function AddExpenseForm({ onClose }: { onClose: () => void }) {
@@ -26,10 +27,16 @@ export function AddExpenseForm({ onClose }: { onClose: () => void }) {
       return;
     }
 
+    const parsedAmount = parseMoneyInput(amount);
+    if (parsedAmount === null) {
+      alert('Informe um valor maior que zero');
+      return;
+    }
+
     const newExpense: Expense = {
       id: crypto.randomUUID(),
       description,
-      amount: parseFloat(amount),
+      amount: parsedAmount,
       category,
       member,
       date,
@@ -85,6 +92,7 @@ export function AddExpenseForm({ onClose }: { onClose: () => void }) {
               required
               type="number"
               step="0.01"
+              min="0.01"
               className="w-full p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none transition-all"
               placeholder="0,00"
               value={amount}

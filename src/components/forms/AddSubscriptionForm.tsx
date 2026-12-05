@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useFinance } from '../../hooks/useFinance';
 import { FAMILY_MEMBERS } from '../../utils/constants';
 import { getTodayISO } from '../../utils/date-helpers';
+import { parseMoneyInput } from '../../utils/currency-helpers';
 import { X, Calendar, DollarSign, Tag, Users, Repeat, CheckCircle2 } from 'lucide-react';
 import type { Member, Subscription } from '../../types/finance';
 
@@ -19,10 +20,16 @@ export function AddSubscriptionForm({ onClose }: { onClose: () => void }) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
+    const parsedAmount = parseMoneyInput(amount);
+    if (parsedAmount === null) {
+      alert('Informe um valor maior que zero');
+      return;
+    }
+
     const newSubscription: Subscription = {
       id: crypto.randomUUID(),
       description,
-      amount: parseFloat(amount),
+      amount: parsedAmount,
       category,
       member,
       startDate,
@@ -81,6 +88,7 @@ export function AddSubscriptionForm({ onClose }: { onClose: () => void }) {
               required
               type="number"
               step="0.01"
+              min="0.01"
               className="w-full p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none transition-all"
               placeholder="0,00"
               value={amount}

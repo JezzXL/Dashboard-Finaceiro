@@ -171,6 +171,8 @@ interface Category {
 }
 ```
 
+**Valores em reais.** Os valores são guardados em reais (`number`) e exibidos com 2 casas. Os formulários exigem valor de pelo menos R$ 0,01 e arredondam para centavos. Não foi feita a migração para centavos inteiros: em um teste com 300 mil somas aleatórias (até 400 gastos de R$ 0,01 a R$ 8.000,00) o valor exibido nunca diferiu do cálculo exato.
+
 ### Parcelamentos
 `generateInstallments` (em `utils/expense-helpers.ts`) recebe o gasto base e cria uma despesa por mês, todas com o mesmo `groupId`. Isso permite excluir o grupo inteiro de uma vez.
 
@@ -178,7 +180,7 @@ interface Category {
 `utils/statement-import.ts` lê o CSV do Nubank (`date,title,amount`), converte valores no padrão brasileiro (`"1.234,56"`) e separa cada linha em gasto, pagamento da fatura, crédito ou linha inválida. Parcelas da mesma compra recebem o mesmo `groupId`, mesmo vindas em faturas diferentes, para poder excluí-las juntas. Um gasto é considerado duplicado quando já existe outro com a mesma data, nome e valor.
 
 ### Backup
-O arquivo `familycash-backup-AAAA-MM-DD.json` tem `app`, `version`, `exportedAt` e `data` (gastos, assinaturas, categorias e regras de categoria). Ao restaurar, `utils/backup-helpers.ts` valida cada registro (datas reais, valores positivos, membros conhecidos, identificadores únicos, dias do mês de 1 a 31) e recusa o arquivo inteiro se houver qualquer problema. O campo `version` permite migrar backups antigos quando o formato dos dados mudar.
+O arquivo `familycash-backup-AAAA-MM-DD.json` tem `app`, `version`, `exportedAt` e `data` (gastos, assinaturas, categorias e regras de categoria). Ao restaurar, `utils/backup-helpers.ts` valida cada registro (datas reais, valores positivos, membros conhecidos, identificadores únicos, dias do mês de 1 a 31) e recusa o arquivo inteiro se houver qualquer problema. O campo `version` permite migrar backups antigos quando o formato dos dados mudar. O botão de baixar confere o arquivo com o mesmo validador antes de entregá-lo: se algum dado não puder ser restaurado depois (por exemplo, um gasto com valor zero), ele não baixa e explica qual item corrigir.
 
 ### Assinaturas
 Para cada assinatura ativa, o app mantém os gastos mensais correspondentes numa janela de **12 meses para trás até 3 meses à frente**, respeitando a data de início. Em meses mais curtos, a cobrança cai no último dia (dia 31 vira 28/29 em fevereiro e 30 em abril, por exemplo).

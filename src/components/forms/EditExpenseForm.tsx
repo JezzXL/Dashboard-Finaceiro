@@ -3,6 +3,7 @@ import { useFinance } from '../../hooks/useFinance';
 import { FAMILY_MEMBERS } from '../../utils/constants';
 import { X, Calendar, DollarSign, Tag, Users, CheckCircle2, AlertCircle } from 'lucide-react';
 import { CategorySelector } from './CategorySelector';
+import { parseMoneyInput } from '../../utils/currency-helpers';
 import type { Member, Expense } from '../../types/finance';
 
 interface EditExpenseFormProps {
@@ -31,10 +32,16 @@ export function EditExpenseForm({ expense, onClose }: EditExpenseFormProps) {
       return;
     }
 
+    const parsedAmount = parseMoneyInput(amount);
+    if (parsedAmount === null) {
+      alert('Informe um valor maior que zero');
+      return;
+    }
+
     const updatedExpense: Expense = {
       ...expense,
       description,
-      amount: parseFloat(amount),
+      amount: parsedAmount,
       category,
       member,
       date,
@@ -133,6 +140,7 @@ export function EditExpenseForm({ expense, onClose }: EditExpenseFormProps) {
               required
               type="number"
               step="0.01"
+              min="0.01"
               className="w-full p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none transition-all"
               placeholder="0,00"
               value={amount}
