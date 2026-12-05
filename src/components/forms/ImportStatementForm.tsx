@@ -21,6 +21,7 @@ import {
   suggestCategory,
   sumAmounts,
 } from '../../utils/statement-import';
+import { coverageKey, subscriptionCoverageKeys } from '../../utils/subscription-helpers';
 import type { CategorySuggestion, StatementRow } from '../../utils/statement-import';
 import type { Member } from '../../types/finance';
 
@@ -29,6 +30,8 @@ interface Draft {
   category: string;
   suggestion: CategorySuggestion;
   duplicate: boolean;
+  /** Por que está marcado como "já lançado": mesmo gasto, ou mês já coberto por uma assinatura. */
+  duplicateReason: 'exact' | 'subscription' | null;
   selected: boolean;
 }
 
@@ -46,7 +49,7 @@ async function readFileText(file: File): Promise<string> {
 }
 
 export function ImportStatementForm({ onClose }: { onClose: () => void }) {
-  const { expenses, categories, categoryRules, importExpenses, saveCategoryRules } = useFinance();
+  const { expenses, subscriptions, categories, categoryRules, importExpenses, saveCategoryRules } = useFinance();
 
   const [step, setStep] = useState<Step>('upload');
   const [member, setMember] = useState<Member>(FAMILY_MEMBERS[0].name);
@@ -62,6 +65,11 @@ export function ImportStatementForm({ onClose }: { onClose: () => void }) {
   const existingKeys = useMemo(
     () => new Set(expenses.map((e) => expenseKey(e.date, e.description, e.amount))),
     [expenses],
+  );
+
+  const coveredBySubscription = useMemo(
+    () => subscriptionCoverageKeys(subscriptions, expenses),
+    [subscriptions, expenses],
   );
 
   const handleFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -94,8 +102,13 @@ export function ImportStatementForm({ onClose }: { onClose: () => void }) {
     setDrafts(
       expenseRows.map((row) => {
         const suggestion = suggestCategory(row.description, categoryRules, categories);
-        const duplicate = existingKeys.has(expenseKey(row.date, row.description, row.amount));
-        return { row, category: suggestion.category, suggestion, duplicate, selected: !duplicate };
+        const duplicateReason = existingKeys.has(expenseKey(row.date, row.description, row.amount))
+          ? 'exact'
+          : coveredBySubscription.has(coverageKey(row.description, row.date))
+            ? 'subscription'
+            : null;
+        const duplicate = duplicateReason !== null;
+        return { row, category: suggestion.category, suggestion, duplicate, duplicateReason, selected: !duplicate };
       }),
     );
     setIgnoredRows(result.rows.filter((row) => row.kind !== 'expense'));
@@ -316,7 +329,10 @@ export function ImportStatementForm({ onClose }: { onClose: () => void }) {
                       <CreditCard size={10} /> Parcela {draft.row.installment.current}/{draft.row.installment.total}
                     </span>
                   )}
-                  {draft.duplicate && <span className="text-amber-600 font-semibold">Já lançado</span>}
+                  {draft.duplicateReason === 'exact' && <span className="text-amber-600 font-semibold">Já lançado</span>}
+                  {draft.duplicateReason === 'subscription' && (
+                    <span className="text-purple-600 font-semibold">Já coberto por uma assinatura</span>
+                  )}
                   {draft.suggestion.source === 'learned' && (
                     <span className="text-emerald-600 font-semibold">Categoria lembrada</span>
                   )}

@@ -1,5 +1,6 @@
 import type { Expense, Subscription } from '../types/finance';
 import { getDateInMonth, parseISO, toISODate } from './date-helpers';
+import { normalizeText } from './statement-import';
 
 /** Janela de meses em que os gastos de assinatura são gerados, a partir do mês atual. */
 export const MONTHS_BACK = 12;
@@ -95,4 +96,99 @@ export function unlinkFromSubscription(expense: Expense): Expense {
   delete copy.subscriptionId;
   delete copy.adopted;
   return copy;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Transformar um lançamento em assinatura                                    */
+/* -------------------------------------------------------------------------- */
+
+const MAX_ALIASES = 20;
+
+/**
+ * Lançamentos que provavelmente são a MESMA cobrança em outros meses: mesmo nome e mesmo membro,
+ * comuns (nem parcelados, nem de assinatura). Só entra um por mês, e nunca o mês do próprio lançamento;
+ * se houver dois no mesmo mês, aquele mês é ignorado por ser ambíguo.
+ */
+export function findRelatedExpenses(expense: Expense, expenses: Expense[]): Expense[] {
+  const name = normalizeText(expense.description);
+  if (!name) return [];
+
+  const month = (item: Expense) => item.date.slice(0, 7);
+  const byMonth = new Map<string, Expense[]>();
+
+  for (const candidate of expenses) {
+    if (candidate.id === expense.id) continue;
+    if (candidate.isInstallment || candidate.isSubscription || candidate.subscriptionId) continue;
+    if (candidate.member !== expense.member) continue;
+    if (normalizeText(candidate.description) !== name) continue;
+    if (month(candidate) === month(expense)) continue;
+
+    byMonth.set(month(candidate), [...(byMonth.get(month(candidate)) ?? []), candidate]);
+  }
+
+  return [...byMonth.values()]
+    .filter((sameMonth) => sameMonth.length === 1)
+    .map(([only]) => only)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * Monta a assinatura a partir de um lançamento (já com as edições do usuário). Começa no lançamento
+ * mais antigo entre ele e os vinculados e cobra no dia do lançamento. Guarda os nomes originais da
+ * fatura em `aliases`, para a importação reconhecer a cobrança depois.
+ */
+export function buildSubscriptionFromExpense(edited: Expense, original: Expense, related: Expense[]): Subscription {
+  const startDate = [edited.date, ...related.map((item) => item.date)].sort()[0];
+  const names = [original.description, ...related.map((item) => item.description)]
+    .map((name) => name.trim())
+    .filter(Boolean);
+
+  return {
+    id: crypto.randomUUID(),
+    description: edited.description.trim() || original.description,
+    amount: edited.amount,
+    category: edited.category,
+    member: edited.member,
+    startDate,
+    isActive: true,
+    dayOfMonth: parseISO(edited.date).getDate(),
+    aliases: [...new Set(names)].slice(0, MAX_ALIASES),
+  };
+}
+
+/** Liga o lançamento a uma assinatura sem apagá-lo quando a assinatura for excluída. */
+export const linkToSubscription = (expense: Expense, subscriptionId: string): Expense => ({
+  ...expense,
+  isSubscription: true,
+  subscriptionId,
+  adopted: true,
+});
+
+/* -------------------------------------------------------------------------- */
+/*  Reconhecer cobranças já cobertas por uma assinatura (importação)           */
+/* -------------------------------------------------------------------------- */
+
+/** Chave "nome|AAAA-MM" de uma cobrança, comparável com as de subscriptionCoverageKeys. */
+export const coverageKey = (description: string, date: string): string =>
+  `${normalizeText(description)}|${date.slice(0, 7)}`;
+
+/**
+ * Pares nome+mês que já têm gasto de alguma assinatura. Os nomes são a descrição da assinatura e
+ * seus `aliases` (como a cobrança aparece na fatura).
+ */
+export function subscriptionCoverageKeys(subscriptions: Subscription[], expenses: Expense[]): Set<string> {
+  const namesById = new Map<string, string[]>();
+  for (const subscription of subscriptions) {
+    namesById.set(subscription.id, [subscription.description, ...(subscription.aliases ?? [])]);
+  }
+
+  const keys = new Set<string>();
+  for (const expense of expenses) {
+    if (!expense.subscriptionId) continue;
+    for (const name of namesById.get(expense.subscriptionId) ?? []) {
+      if (normalizeText(name)) keys.add(coverageKey(name, expense.date));
+    }
+  }
+
+  return keys;
 }

@@ -18,9 +18,11 @@ Todos os dados ficam salvos **no seu próprio navegador** (`localStorage`). Não
   - Ignora os "Pagamento recebido" (não são gastos) e reconhece parcelas como `Parcela 3/12` e `NuPay - 1/2`, lançando só a parcela que veio na fatura.
   - Sugere a categoria pelo nome do estabelecimento e **lembra as correções que você fizer** para as próximas faturas.
   - Mostra o total para você comparar com a fatura e marca os gastos que já estavam lançados, para não duplicar.
+  - Cobranças que já estão cobertas por uma assinatura (mesmo nome, no mesmo mês) vêm desmarcadas como "Já coberto por uma assinatura", para não contar em dobro.
 - **Backup e restauração (JSON):** baixe um arquivo com todos os seus dados e restaure em outro navegador, computador ou celular.
   - O arquivo é validado por inteiro antes de qualquer mudança: se algo estiver errado, **nada é alterado**.
   - Restaurar substitui os dados atuais, e o app oferece baixar antes uma cópia do que será substituído.
+- **Transformar lançamento em assinatura:** no "Editar lançamento", marque "Transformar em assinatura" (só em lançamentos comuns). O app cria a assinatura com os dados do formulário, cobra no dia do lançamento e passa a lançar os próximos meses sozinho. Lançamentos com o mesmo nome em outros meses (como os de faturas anteriores) podem ser vinculados juntos, sem duplicar.
 - **Lista de transações** com:
   - filtro por membro ou por categoria;
   - visão geral e visão detalhada;
@@ -121,7 +123,7 @@ src/
 Todo o estado vive no `FinanceProvider` e é acessado em qualquer componente pelo hook `useFinance()`. Ele expõe:
 
 - **Dados:** `expenses`, `subscriptions`, `categories` e `selectedMonth`.
-- **Ações:** `addExpense`, `importExpenses`, `saveCategoryRules`, `replaceAllData`, `updateExpense`, `deleteExpense`, `addSubscription`, `toggleSubscription`, `deleteSubscription`, `addCategory`, `deleteCategory` (recusa categorias em uso) e `setSelectedMonth`.
+- **Ações:** `addExpense`, `importExpenses`, `saveCategoryRules`, `replaceAllData`, `updateExpense`, `deleteExpense`, `addSubscription`, `toggleSubscription`, `deleteSubscription`, `convertExpenseToSubscription`, `addCategory`, `deleteCategory` (recusa categorias em uso) e `setSelectedMonth`.
 
 ### Persistência
 Os dados são salvos automaticamente no `localStorage` com estas chaves:
@@ -193,6 +195,8 @@ Cada assinatura tem **no máximo um gasto por mês**: se já existe algum gasto 
 
 Ao **excluir uma assinatura**, os gastos que ela gerou saem, mas os lançamentos reais ligados a ela (`adopted`) continuam, só que sem o vínculo.
 
+**Transformar um lançamento em assinatura:** `convertExpenseToSubscription` grava as edições do formulário, liga o lançamento (e os vinculados, que o provider confere de novo) à nova assinatura como `adopted`, e gera os meses seguintes. A assinatura começa no lançamento mais antigo vinculado e guarda os nomes originais da fatura em `aliases`, que a importação usa para reconhecer a cobrança do mês seguinte.
+
 ---
 
 ## ⚠️ Limitações conhecidas
@@ -201,6 +205,7 @@ Ao **excluir uma assinatura**, os gastos que ela gerou saem, mas os lançamentos
 - **Sem sincronização entre dispositivos.**
 - **Importação só da fatura de cartão do Nubank (CSV).** O extrato da conta tem outras colunas e ainda não é lido. Créditos e estornos (valores negativos que não são pagamento) são ignorados, porque o app ainda não lança valores negativos.
 - **Categorias por palavra-chave:** estabelecimentos sem regra (Mercado Livre, Amazon etc.) vão para "Outros" até você corrigir uma vez.
+- **Assinaturas não podem ser editadas** (valor, dia ou nome) depois de criadas: para mudar, exclua e crie de novo. Lançamentos reais vinculados são preservados ao excluir.
 - **Gastos de assinatura apagados voltam:** como os gastos são gerados a partir da assinatura, um gasto apagado reaparece quando o app é aberto de novo. Para parar de gerar, pause ou exclua a assinatura.
 - **Menu lateral só no desktop:** a sidebar aparece em telas largas (a partir de 1024 px); no celular os atalhos ficam no cabeçalho.
 - **Valores em `number`:** os cálculos usam ponto flutuante, o que pode gerar diferenças de centavos em somas grandes.
@@ -216,6 +221,7 @@ Ao **excluir uma assinatura**, os gastos que ela gerou saem, mas os lançamentos
 - [ ] Metas e limites de gasto por categoria ou membro
 - [ ] Comparativo entre meses
 - [x] Gerenciador de categorias (ver uso e excluir)
+- [ ] Editar assinatura (valor, dia e nome)
 - [ ] Renomear categorias (gastos, assinaturas e regras guardam o nome da categoria)
 - [ ] Receitas e saldo do mês
 - [ ] Modo escuro

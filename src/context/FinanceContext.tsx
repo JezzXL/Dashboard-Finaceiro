@@ -16,6 +16,11 @@ export interface FinanceContextData {
   updateExpense: (id: string, updatedExpense: Expense) => void;
   deleteExpense: (id: string, deleteAllFromGroup?: boolean) => void;
   addSubscription: (subscription: Subscription) => void;
+  /**
+   * Transforma um lançamento comum em assinatura: grava as edições, liga este lançamento (e os
+   * `relatedIds` permitidos) à nova assinatura e gera os meses seguintes. Devolve false se não puder.
+   */
+  convertExpenseToSubscription: (expenseId: string, edited: Expense, relatedIds: string[]) => boolean;
   deleteSubscription: (id: string) => void;
   toggleSubscription: (id: string) => void;
   addCategory: (category: Category) => void;

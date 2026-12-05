@@ -5,7 +5,13 @@ import { generateInstallments } from '../utils/expense-helpers';
 import { parseISO } from '../utils/date-helpers';
 import { DEFAULT_CATEGORIES } from '../utils/default-categories';
 import { getCategoryUsage } from '../utils/category-helpers';
-import { reconcileSubscriptionExpenses, unlinkFromSubscription } from '../utils/subscription-helpers';
+import {
+  buildSubscriptionFromExpense,
+  findRelatedExpenses,
+  linkToSubscription,
+  reconcileSubscriptionExpenses,
+  unlinkFromSubscription,
+} from '../utils/subscription-helpers';
 import { FinanceContext } from './FinanceContext';
 import type { FinanceContextData } from './FinanceContext';
 
@@ -198,6 +204,31 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
+  const convertExpenseToSubscription = useCallback((expenseId: string, edited: Expense, relatedIds: string[]): boolean => {
+    const original = expenses.find(exp => exp.id === expenseId);
+    if (!original || original.isInstallment || original.isSubscription || original.subscriptionId) return false;
+    if (!(edited.amount > 0) || !edited.date) return false;
+
+    // Só vincula o que realmente parece a mesma cobrança, mesmo que a tela mande outros ids.
+    const allowed = new Set(findRelatedExpenses(original, expenses).map(exp => exp.id));
+    const related = expenses.filter(exp => relatedIds.includes(exp.id) && allowed.has(exp.id));
+
+    const subscription = buildSubscriptionFromExpense(edited, original, related);
+    const linkedIds = new Set(related.map(exp => exp.id));
+
+    setSubscriptions(prev => [...prev, subscription]);
+    setExpenses(prev => {
+      const linked = prev.map(exp => {
+        if (exp.id === expenseId) return linkToSubscription(edited, subscription.id);
+        if (linkedIds.has(exp.id)) return linkToSubscription(exp, subscription.id);
+        return exp;
+      });
+      return reconcileSubscriptionExpenses(linked, [subscription]);
+    });
+
+    return true;
+  }, [expenses]);
+
   const toggleSubscription = useCallback((id: string) => {
     try {
       const target = subscriptions.find(sub => sub.id === id);
@@ -266,6 +297,7 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
       updateExpense,
       deleteExpense,
       addSubscription,
+      convertExpenseToSubscription,
       deleteSubscription,
       toggleSubscription,
       addCategory,
@@ -286,6 +318,7 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
       updateExpense,
       deleteExpense,
       addSubscription,
+      convertExpenseToSubscription,
       deleteSubscription,
       toggleSubscription,
       addCategory,
