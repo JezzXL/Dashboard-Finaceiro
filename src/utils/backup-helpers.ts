@@ -144,6 +144,10 @@ function checkExpense(raw: unknown): Checked<Expense> {
     if (typeof raw.subscriptionId !== 'string') return { error: 'assinatura de origem inválida' };
     expense.subscriptionId = raw.subscriptionId;
   }
+  if (raw.adopted !== undefined) {
+    if (typeof raw.adopted !== 'boolean') return { error: 'campo de vínculo inválido' };
+    expense.adopted = raw.adopted;
+  }
 
   return { value: expense };
 }
@@ -161,18 +165,25 @@ function checkSubscription(raw: unknown): Checked<Subscription> {
   if (typeof raw.isActive !== 'boolean') return { error: 'campo "ativa" inválido' };
   if (!isPositiveInt(raw.dayOfMonth) || raw.dayOfMonth > 31) return { error: 'dia do mês inválido' };
 
-  return {
-    value: {
-      id: raw.id,
-      description: raw.description,
-      amount: raw.amount,
-      category: raw.category,
-      member: raw.member as Subscription['member'],
-      startDate: raw.startDate,
-      isActive: raw.isActive,
-      dayOfMonth: raw.dayOfMonth,
-    },
+  const subscription: Subscription = {
+    id: raw.id,
+    description: raw.description,
+    amount: raw.amount,
+    category: raw.category,
+    member: raw.member as Subscription['member'],
+    startDate: raw.startDate,
+    isActive: raw.isActive,
+    dayOfMonth: raw.dayOfMonth,
   };
+
+  if (raw.aliases !== undefined) {
+    if (!Array.isArray(raw.aliases) || raw.aliases.length > MAX_ALIASES || !raw.aliases.every(isNonEmptyString)) {
+      return { error: 'nomes alternativos inválidos' };
+    }
+    subscription.aliases = [...raw.aliases];
+  }
+
+  return { value: subscription };
 }
 
 function checkCategory(raw: unknown): Checked<Category> {
@@ -189,6 +200,7 @@ function checkCategory(raw: unknown): Checked<Category> {
 }
 
 const MAX_ERRORS_SHOWN = 5;
+const MAX_ALIASES = 20;
 
 /** Valida uma lista inteira e devolve os itens limpos ou a lista de problemas. */
 function checkList<T extends { id: string }>(

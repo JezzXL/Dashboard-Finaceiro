@@ -150,7 +150,8 @@ interface Expense {
   currentInstallment?: number;
   groupId?: string;             // liga todas as parcelas de uma compra
   isSubscription?: boolean;
-  subscriptionId?: string;      // liga o gasto à assinatura que o gerou
+  subscriptionId?: string;      // liga o gasto à assinatura
+  adopted?: boolean;            // lançamento real ligado a uma assinatura depois de existir
 }
 
 interface Subscription {
@@ -162,6 +163,7 @@ interface Subscription {
   startDate: string;
   isActive: boolean;
   dayOfMonth: number;
+  aliases?: string[];           // nomes com que a cobrança aparece na fatura
 }
 
 interface Category {
@@ -187,7 +189,9 @@ O arquivo `familycash-backup-AAAA-MM-DD.json` tem `app`, `version`, `exportedAt`
 ### Assinaturas
 Para cada assinatura ativa, o app mantém os gastos mensais correspondentes numa janela de **12 meses para trás até 3 meses à frente**, respeitando a data de início. Em meses mais curtos, a cobrança cai no último dia (dia 31 vira 28/29 em fevereiro e 30 em abril, por exemplo).
 
-Os gastos que faltam são completados em **três momentos, sem usar `useEffect`**: ao abrir o app (na inicialização do estado), ao adicionar ou reativar uma assinatura e ao restaurar um backup. Como a checagem de "já existe" sempre roda sobre a lista atual, o modo estrito do React (que repete efeitos em desenvolvimento) não consegue duplicar gastos. Cópias **idênticas** deixadas por versões antigas são removidas; cópias que você editou e gastos lançados à mão nunca são tocados.
+Cada assinatura tem **no máximo um gasto por mês**: se já existe algum gasto dela naquele mês (mesmo em outro dia, como um lançamento real da fatura), o app não gera outro. Os gastos que faltam são completados em **três momentos, sem usar `useEffect`**: ao abrir o app (na inicialização do estado), ao adicionar ou reativar uma assinatura e ao restaurar um backup. Como a checagem de "já existe" sempre roda sobre a lista atual, o modo estrito do React (que repete efeitos em desenvolvimento) não consegue duplicar gastos. Cópias **idênticas** deixadas por versões antigas são removidas; cópias que você editou e gastos lançados à mão nunca são tocados.
+
+Ao **excluir uma assinatura**, os gastos que ela gerou saem, mas os lançamentos reais ligados a ela (`adopted`) continuam, só que sem o vínculo.
 
 ---
 

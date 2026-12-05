@@ -15,6 +15,11 @@ export interface Expense {
   groupId?: string;
   isSubscription?: boolean;
   subscriptionId?: string;
+  /**
+   * Lançamento real (digitado ou vindo da fatura) que foi ligado a uma assinatura depois de existir.
+   * Ao excluir a assinatura ele NÃO é apagado: só perde o vínculo.
+   */
+  adopted?: boolean;
 }
 
 export interface Subscription {
@@ -26,6 +31,8 @@ export interface Subscription {
   startDate: string;
   isActive: boolean;
   dayOfMonth: number;
+  /** Nomes com que a cobrança aparece na fatura (ex.: "Amazonprimebr"), para reconhecê-la na importação. */
+  aliases?: string[];
 }
 
 export interface Category {

@@ -27,7 +27,7 @@ export function SubscriptionList() {
   }
 
   const handleDelete = (id: string, description: string) => {
-    if (window.confirm(`Deseja excluir a assinatura "${description}"?\n\nTodos os gastos futuros relacionados também serão removidos.`)) {
+    if (window.confirm(`Deseja excluir a assinatura "${description}"?\n\nOs gastos que ela gerou automaticamente serão removidos. Lançamentos que você já tinha (como os da fatura) continuam, sem o vínculo.`)) {
       deleteSubscription(id);
     }
   };

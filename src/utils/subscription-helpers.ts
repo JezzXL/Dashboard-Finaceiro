@@ -8,6 +8,9 @@ export const MONTHS_AHEAD = 3;
 /**
  * Gastos de assinatura que ainda não existem na lista: um por mês, por assinatura ativa,
  * dentro da janela e a partir da data de início. Função pura: não altera nada.
+ *
+ * Uma assinatura tem no máximo UM gasto por mês: se já existe algum gasto dela naquele mês
+ * (gerado, ou um lançamento real ligado a ela em outro dia), não gera outro.
  */
 export function getMissingSubscriptionExpenses(
   subscriptions: Subscription[],
@@ -15,7 +18,7 @@ export function getMissingSubscriptionExpenses(
   today: Date = new Date(),
 ): Expense[] {
   const existing = new Set(
-    expenses.filter((expense) => expense.subscriptionId).map((expense) => `${expense.subscriptionId}|${expense.date}`),
+    expenses.filter((expense) => expense.subscriptionId).map((expense) => `${expense.subscriptionId}|${expense.date.slice(0, 7)}`),
   );
   const missing: Expense[] = [];
 
@@ -29,7 +32,7 @@ export function getMissingSubscriptionExpenses(
       if (target < start) continue;
 
       const date = toISODate(target);
-      const key = `${subscription.id}|${date}`;
+      const key = `${subscription.id}|${date.slice(0, 7)}`;
       if (existing.has(key)) continue;
 
       existing.add(key);
@@ -83,4 +86,13 @@ export function reconcileSubscriptionExpenses(
 
   if (missing.length === 0 && cleaned.length === expenses.length) return expenses;
   return [...cleaned, ...missing];
+}
+
+/** Devolve o gasto sem o vínculo com a assinatura (vira um lançamento comum). */
+export function unlinkFromSubscription(expense: Expense): Expense {
+  const copy: Expense = { ...expense };
+  delete copy.isSubscription;
+  delete copy.subscriptionId;
+  delete copy.adopted;
+  return copy;
 }

@@ -5,7 +5,7 @@ import { generateInstallments } from '../utils/expense-helpers';
 import { parseISO } from '../utils/date-helpers';
 import { DEFAULT_CATEGORIES } from '../utils/default-categories';
 import { getCategoryUsage } from '../utils/category-helpers';
-import { reconcileSubscriptionExpenses } from '../utils/subscription-helpers';
+import { reconcileSubscriptionExpenses, unlinkFromSubscription } from '../utils/subscription-helpers';
 import { FinanceContext } from './FinanceContext';
 import type { FinanceContextData } from './FinanceContext';
 
@@ -186,7 +186,13 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
   const deleteSubscription = useCallback((id: string) => {
     try {
       setSubscriptions(prev => prev.filter(sub => sub.id !== id));
-      setExpenses(prev => prev.filter(exp => exp.subscriptionId !== id));
+      // Os gastos GERADOS pela assinatura saem; os lançamentos reais ligados a ela (adopted) ficam,
+      // só que sem o vínculo.
+      setExpenses(prev =>
+        prev
+          .filter(exp => exp.subscriptionId !== id || exp.adopted)
+          .map(exp => (exp.subscriptionId === id ? unlinkFromSubscription(exp) : exp)),
+      );
     } catch (err) {
       console.error("Erro ao deletar assinatura:", err);
     }
